@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>اختبار الوحدة الأولى - الصف السابع</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #f4f6f9; margin: 0; padding: 16px; color: #111827; }
+    .card { max-width: 760px; margin: 0 auto; background: #fff; border-radius: 14px; padding: 20px; box-shadow: 0 6px 24px rgba(0,0,0,.08); }
+    .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid #e5e7eb; padding-bottom: 12px; }
+    .timer { background: #111827; color: #fff; padding: 8px 14px; border-radius: 10px; font-weight: 700; font-size: 18px; }
+    .q { margin: 18px 0; padding: 14px; border: 1px solid #e5e7eb; border-radius: 10px; }
+    .opt { display: block; margin: 8px 0; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 8px; cursor: pointer; }
+    .opt input { margin-left: 8px; }
+    button { background: #0f766e; color: #fff; border: 0; padding: 12px 18px; border-radius: 10px; font-size: 16px; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: not-allowed; }
+    input, select { padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; width: 100%; box-sizing: border-box; margin-top: 6px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 14px; }
+    .res { display: none; margin-top: 20px; padding: 16px; background: #ecfdf5; border: 1px solid #10b981; border-radius: 10px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="top">
+      <div>
+        <h2 style="margin:0">اختبار الوحدة الأولى — الصف السابع</h2>
+        <small>المدة: ساعة ونصف (90 دقيقة) | العلامة: 300 | الإجابة تُقفل بعد الاختيار</small>
+      </div>
+      <div class="timer" id="timer">90:00</div>
+    </div>
+
+    <div class="grid">
+      <label>اسم الطالب
+        <input id="studentName" type="text" placeholder="اكتب اسم الطالب" />
+      </label>
+      <label>رقم واتساب المدرس (مع رمز الدولة)
+        <input id="teacherPhone" type="text" placeholder="مثال: 9639XXXXXXXX" />
+      </label>
+    </div>
+
+    <div id="quiz"></div>
+
+    <div style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap;">
+      <button id="submitBtn" onclick="finishQuiz()">إنهاء الاختبار وإرسال التقرير</button>
+    </div>
+
+    <div class="res" id="resultBox"></div>
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      { q: "قيمة العدد 9 في العدد 496 هي:", opts: ["9", "90", "900"], ans: 1 },
+      { q: "أي مجموعة تمثل الأعداد الطبيعية فقط؟", opts: ["{0, 1, 2, 3, ...}", "{-1, 0, 1, 2}", "{2.5, 3, 4}"], ans: 0 },
+      { q: "ناتج (-3) - (+5) يساوي:", opts: ["+2", "-2", "-8"], ans: 2 },
+      { q: "إذا كان ناتج جداء عددين صحيحين موجباً فهما:", opts: ["مختلفان بالإشارة", "متفقان بالإشارة", "أحدهما صفر"], ans: 1 },
+      { q: "العملية 6 ÷ 0 هي:", opts: ["0", "6", "غير ممكنة"], ans: 2 },
+      { q: "العدد 7.8 × 10⁷ بالصيغة القياسية هو:", opts: ["7800000", "78000000", "780000"], ans: 1 },
+      { q: "في المستوي الإحداثي، إحداثيات النقطة الواقعة على محور الفواصل ترتيبها يساوي:", opts: ["0", "1", "غير معرّف"], ans: 0 },
+      { q: "مقلوب الكسر -2/5 مع الحفاظ على الإشارة هو:", opts: ["2/5", "-5/2", "5/2"], ans: 1 },
+      { q: "ناتج (-2)(-3)(-4)(-5) يساوي:", opts: ["-120", "+120", "-20"], ans: 1 },
+      { q: "أي الكسور التالية يكافئ العدد الصحيح -4؟", opts: ["-24/6", "-6/24", "4/1"], ans: 0 }
+    ];
+
+    const PTS = 300 / QUESTIONS.length;
+    const locked = new Array(QUESTIONS.length).fill(false);
+    const chosen = new Array(QUESTIONS.length).fill(null);
+
+    const quizEl = document.getElementById("quiz");
+    QUESTIONS.forEach((item, i) => {
+      const div = document.createElement("div");
+      div.className = "q";
+      div.innerHTML = `<div><strong>${i + 1}. ${item.q}</strong></div>` + item.opts.map((o, j) => `
+        <label class="opt">
+          <input type="radio" name="q${i}" value="${j}" onchange="lockAnswer(${i}, ${j})" />
+          ${o}
+        </label>
+      `).join("");
+      quizEl.appendChild(div);
+    });
+
+    function lockAnswer(i, j) {
+      if (locked[i]) return;
+      locked[i] = true;
+      chosen[i] = j;
+      document.querySelectorAll(`input[name="q${i}"]`).forEach(el => el.disabled = true);
+    }
+
+    let left = 90 * 60;
+    const timerEl = document.getElementById("timer");
+    const iv = setInterval(() => {
+      left--;
+      const m = String(Math.floor(left / 60)).padStart(2, "0");
+      const s = String(left % 60).padStart(2, "0");
+      timerEl.textContent = `${m}:${s}`;
+      if (left <= 0) { clearInterval(iv); finishQuiz(); }
+    }, 1000);
+
+    function finishQuiz() {
+      clearInterval(iv);
+      document.getElementById("submitBtn").disabled = true;
+      document.querySelectorAll("input[type=radio]").forEach(el => el.disabled = true);
+
+      let correct = 0;
+      const wrong = [];
+      QUESTIONS.forEach((item, i) => {
+        if (chosen[i] === item.ans) correct++;
+        else wrong.push(`س${i + 1}: إجابتك (${chosen[i] !== null ? item.opts[chosen[i]] : "لم يُجب"}) — الصح (${item.opts[item.ans]})`);
+      });
+
+      const score = Math.round(correct * PTS);
+      const name = document.getElementById("studentName").value.trim() || "غير مسمى";
+      const phone = document.getElementById("teacherPhone").value.replace(/\D/g, "");
+
+      const report = [
+        `اختبار الوحدة الأولى - الصف السابع`,
+        `الطالب: ${name}`,
+        `الدرجة: ${score} / 300`,
+        `الأخطاء (${wrong.length}):`,
+        ...(wrong.length ? wrong : ["لا يوجد أخطاء"])
+      ].join("\n");
+
+      const box = document.getElementById("resultBox");
+      box.style.display = "block";
+      box.innerHTML = `<pre style="white-space:pre-wrap;font-family:inherit;margin:0 0 12px">${report}</pre>`;
+
+      if (phone) {
+        const waUrl = `https://wa.me/${phone}?text=${encodeURIComponent(report)}`;
+        box.innerHTML += `<a href="${waUrl}" target="_blank" style="display:inline-block;background:#16a34a;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none">فتح واتساب لإرسال التقرير</a>`;
+      }
+    }
+  </script>
+</body>
+</html>
